@@ -9,7 +9,6 @@
     correctChars = $bindable(),
     wrongChars = $bindable(),
     restart,
-    timeOutTyping,
   }: {
     bestScoreCompleteModal: boolean;
     landingPageModal: boolean;
@@ -18,7 +17,6 @@
     correctChars: number;
     wrongChars: number;
     restart: any;
-    timeOutTyping: any;
   } = $props();
 </script>
 
@@ -52,6 +50,7 @@
     onclick={() => {
       bestScoreCompleteModal = false;
       landingPageModal = true;
+
       restart();
     }}
     class="bg-white rounded-2xl text-center p-3 font-semibold hover:bg-gray-200 text-black flex gap-2"

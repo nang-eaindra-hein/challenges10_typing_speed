@@ -12,19 +12,16 @@
       id: "easy",
       name: "Easy",
       value: "easy",
-      checked: true,
     },
     {
       id: "medium",
       name: "Medium",
       value: "medium",
-      checked: false,
     },
     {
       id: "hard",
       name: "Hard",
       value: "hard",
-      checked: false,
     },
   ]);
 
@@ -33,29 +30,27 @@
       id: "30",
       name: "30s",
       value: "30s",
-      checked: false,
     },
     {
       id: "60",
       name: "60s",
       value: "60s",
-      checked: true,
     },
 
     {
       id: "90",
       name: "90s",
       value: "90s",
-      checked: false,
     },
     {
       id: "passage",
       name: "Passage",
       value: "passage",
-      checked: false,
     },
   ]);
 
+  let min = $state(0);
+  let sec = $state(0);
   let landingPageModal = $state(true);
   let completeModal = $state(false);
   let firstCompleteModal = $state(false);
@@ -69,7 +64,7 @@
   let passageTotalChars = $state(0);
   let roundPlayed = $state(0);
   let userPassage = $state("");
-
+  let codeSelect = $state(false);
   let bestWPM = $state(0);
   let selectedTimeNum = $state(30);
   let typedTotalChars = $derived(userPassage.length);
@@ -92,6 +87,7 @@
       ? Math.round((correctChars / typedTotalChars) * 100)
       : 100
   );
+
   let selectedPassage = $state({
     id: "N/A",
     text: "Passage not found.",
@@ -108,32 +104,49 @@
     } else if (selectedLevel === "hard") {
       const random = Math.floor(Math.random() * hard.length);
       selectedPassage = hard[random];
-    } else {
-      selectedPassage;
+    } else if (codeSelect) {
     }
   }
 
   //time check
   function pickTime() {
     if (selectedTime === "30s") {
-      numericTime = selectedTimeNum = 30;
+      numericTime = selectedTimeNum = sec = 30;
     } else if (selectedTime === "60s") {
       numericTime = selectedTimeNum = 60;
+      sec = 0;
+      min = 1;
     } else if (selectedTime === "90s") {
       numericTime = selectedTimeNum = 90;
+      sec = 30;
+      min = 1;
     } else {
-      numericTime = selectedTimeNum = 0;
+      numericTime = selectedTimeNum = sec = min = 0;
     }
   }
 
   //start
   function countdownStart() {
+    //match each word
+    for (let i = 0; i < userPassage.length; i++) {
+      selectedPassage.text[i] === userPassage[i];
+    }
+
     if (timeforCount) return;
 
     timeforCount = setInterval(() => {
-      if (numericTime > 0) {
-        numericTime -= 1;
-      } else {
+      if (sec > 0 && selectedTime !== "passage") {
+        sec -= 1;
+      } else if (sec === 0 && min !== 0) {
+        min--;
+        sec = 59;
+      } else if (sec === 60) {
+        min = +1;
+        sec = 1;
+      } else if (selectedTime === "passage") {
+        numericTime++;
+        sec++;
+      } else if (sec <= 0 && min <= 0) {
         clearInterval(timeforCount);
         timeforCount = null;
         timeOutTyping();
@@ -144,16 +157,21 @@
   //reset
   function restart() {
     clearInterval(timeforCount);
-    timeforCount = null;
-    numericTime = 0;
     userPassage = "";
 
+    timeforCount = null;
+    numericTime = 0;
     correctChars = 0;
     typedTotalChars = 0;
     passageTotalChars = 0;
     wrongChars = 0;
     wpm = 0;
+    sec = 0;
+    min = 0;
     accuracy = 100;
+
+    startTypingGray = false;
+
     randomPassage();
   }
 
@@ -201,11 +219,12 @@
     } else {
       completeModal = true;
     }
+    console.log(roundPlayed);
   }
-  console.log(roundPlayed);
+
   //finish early
   function finishEarly() {
-    if (userPassage.length >= selectedPassage.text.length) {
+    if (userPassage.length === selectedPassage.text.length && numericTime > 0) {
       timeOutTyping();
     }
   }
@@ -221,6 +240,10 @@
     bind:numericTime
     bind:wpm
     bind:accuracy
+    bind:min
+    bind:sec
+    bind:codeSelect
+    randomPassage
   />
 
   <div
@@ -230,29 +253,37 @@
   >
     <!-- passage -->
     <p
-      class="absolute inset-0 lg:text-4xl text-2xl font-light tracking-widest text-start py-6 px-4 pointer-events-none
+      class="lg:mx-6 absolute inset-0 lg:text-4xl text-2xl font-light font-mono text-start py-6 px-10 pointer-events-none leading-relaxed wrap-break-word pointer-event-none whitespace-pre-wrap
     {!startTypingBlue
         ? 'text-gray-500 blur-xs lg:bg-white/5 opacity-90'
-        : 'text-gray-300 opacity-20'}"
+        : 'text-gray-300 '}"
     >
-      {selectedPassage.text}
+      {#each selectedPassage.text.split("") as char, i}
+        <span
+          class={userPassage[i] == null
+            ? "text-gray-400"
+            : userPassage[i] === char
+              ? "text-green-500 "
+              : "text-red-500 underline"}
+        >
+          {char}
+        </span>
+      {/each}
     </p>
 
     <!-- textarea -->
     <textarea
       bind:value={userPassage}
+      oninput={() => finishEarly()}
       onclick={() => {
-        startTypingGray = true;
         pickTime();
         countdownStart();
+        startTypingGray = true;
       }}
-      class="caret-gray-200/20 [caret-shape:block] absolute inset-0 w-full h-95 lg:h-125 py-6 px-4 text-2xl lg:text-4xl font-light tracking-widest
-    {!startTypingBlue
-        ? 'text-transparent cursor-pointer hidden'
-        : !wrongChars
-          ? ' flex text-green-500'
-          : ' flex text-red-500'}
-    "
+      class="absolute inset-0 p-6 text-2xl lg:text-4xl lg:mx-10 max-w-full rounded-lg max-h-95 lg:max-h-125
+       font-light font-mono leading-relaxed bg-transparent
+       text-transparent caret-gray-200/20 [caret-shape:block] resize-none overflow-hidden"
+      spellcheck="false"
     ></textarea>
 
     <div
@@ -311,7 +342,6 @@
     bind:wrongChars
     bind:wpm
     bind:accuracy
-    timeOutTyping
     restart
   />
 {/if}
@@ -323,7 +353,6 @@
     bind:wrongChars
     bind:wpm
     bind:accuracy
-    timeOutTyping
     restart
   />{/if}
 {#if completeModal}

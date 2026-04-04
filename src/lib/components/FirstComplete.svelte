@@ -9,7 +9,6 @@
     correctChars = $bindable(),
     wrongChars = $bindable(),
     restart,
-    timeOutTyping,
   }: {
     firstCompleteModal: boolean;
     landingPageModal: boolean;
@@ -18,7 +17,6 @@
     correctChars: number;
     wrongChars: number;
     restart: any;
-    timeOutTyping: any;
   } = $props();
 </script>
 
